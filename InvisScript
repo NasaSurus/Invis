@@ -1,0 +1,92 @@
+--// Services //--
+local plrs = game:GetService("Players")
+local uis = game:GetService("UserInputService")
+local plr = plrs.LocalPlayer
+local char = plr.Character or plr.CharacterAdded:Wait()
+local hum = char:FindFirstChildOfClass("Humanoid")
+local hrp = char:FindFirstChild("HumanoidRootPart")
+local torso = char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso")
+char.Archivable = true
+local currentCam = workspace.CurrentCamera
+local clone
+local originalChar = char 
+
+--// platform //--
+local platform = Instance.new("Part", workspace)
+platform.Size = Vector3.new(100,1,100)
+platform.Position = Vector3.new(0,-100,0)
+platform.Anchored = true
+local savePart
+--// boolean //--
+local isInvis = false
+
+--// functions //--
+local function makeClone()
+	if isInvis then return end
+
+	if hrp then
+		hrp.Anchored = true
+	end
+
+	isInvis = true
+	clone = char:Clone()
+	clone.Parent = workspace
+
+	for _, part in pairs(clone:GetChildren()) do
+		if part:IsA("BasePart") then
+			if part.Name == "HumanoidRootPart" then
+				part.Transparency = 1
+				part.Anchored = false
+			else
+				part.Transparency = 0.5
+			end
+		end
+	end
+
+	hrp.CFrame = platform.CFrame + Vector3.new(0, 3, 0)
+
+	clone.Name = plr.Name.. "_clone"
+	plr.Character = clone
+	currentCam.CameraType = Enum.CameraType.Custom
+	currentCam.CameraSubject = clone
+end
+
+local function revert()
+	if not isInvis then return end
+	isInvis = false
+
+	local cloneHRP = clone:FindFirstChild("HumanoidRootPart")
+	local targetCF = cloneHRP and cloneHRP.CFrame or CFrame.new(0, 5, 0)
+
+	if cloneHRP then
+		cloneHRP.CFrame = platform.CFrame + Vector3.new(0, 3, 0)
+	end
+
+	plr.Character = originalChar
+	currentCam.CameraSubject = originalChar
+
+	local newHRP = originalChar:WaitForChild("HumanoidRootPart")
+	newHRP.CFrame = targetCF
+
+	newHRP.Anchored = false
+
+	clone:Destroy()
+	clone = nil
+end
+
+game:GetService("StarterGui"):SetCore("SendNotification",{
+	Title = "Invis Script Activated!",
+	Text = "Press K to turn invis and unturn invis!", 
+})
+
+--// Keybind Toggle //--
+uis.InputBegan:Connect(function(input, isTyping)
+	if isTyping then return end
+	if input.KeyCode == Enum.KeyCode.K then
+		if isInvis then
+			revert()
+		else
+			makeClone()
+		end
+	end
+end)
